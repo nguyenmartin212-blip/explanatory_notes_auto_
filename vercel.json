@@ -21,6 +21,8 @@
     { "source": "/pois", "destination": { "service": "be" } },
     { "source": "/static/:path*", "destination": { "service": "be" } },
     { "source": "/health", "destination": { "service": "be" } },
+    { "source": "/docs", "destination": { "service": "be" } },
+    { "source": "/openapi.json", "destination": { "service": "be" } },
     { "source": "/(.*)", "destination": { "service": "fe" } }
   ]
 }
