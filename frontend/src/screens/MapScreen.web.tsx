@@ -7,6 +7,7 @@ import { useVisitorSession } from '../features/content/visitor-session';
 import { useNarration } from '../features/content/useNarration';
 import { getPoiDetail } from '../features/poi/api';
 import { PoiMap } from '../features/poi/PoiMap.web';
+import { PoiDistanceCalculator } from '../features/poi/PoiDistanceCalculator';
 import { parsePoiQr } from '../features/qr/services/qr-content';
 import {
   createGeofenceRuntimeState,
@@ -1295,6 +1296,7 @@ export default function MapScreenWeb({ onQrResult }: { onQrResult?: (valid: bool
           {offlineControl}
           {isContentLoading && <p role="status">{ui.loading}</p>}
           {!isContentLoading && !visiblePois.length && (!catalogError || pois.length > 0) && <p role="status">{pois.length ? t.noDestinationsFound : media.noPois}</p>}
+          <PoiDistanceCalculator pois={pois} language={uiLang} />
           <PoiMap pois={visiblePois} position={location} label={audioText.map} positionLabel={audioText.position} tileErrorLabel={media.noTiles} select={openPoi} />
           <div className="heritage-grid">
             {visiblePois.map((poi, index) => {
