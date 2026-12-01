@@ -9,7 +9,9 @@ from app.models import POI, QrCode, VisitEvent, VisitorDevice, VisitSession
 
 # ---------- QR ----------
 def get_qr_by_code(db: Session, code: str):
-    return db.query(QrCode).filter(QrCode.code == code, QrCode.is_active.is_(True)).first()
+    return (
+        db.query(QrCode).filter(QrCode.code == code, QrCode.is_active.is_(True)).first()
+    )
 
 
 def get_qr_by_code_any(db: Session, code: str):
@@ -56,7 +58,9 @@ def ensure_device(db: Session, device_id: str, lang_code, device_type: str):
     if device is None:
         try:
             with db.begin_nested():
-                device = VisitorDevice(id=device_id, preferred_lang=lang_code, device_type=device_type)
+                device = VisitorDevice(
+                    id=device_id, preferred_lang=lang_code, device_type=device_type
+                )
                 db.add(device)
                 db.flush()
         except IntegrityError:
@@ -75,7 +79,9 @@ def touch_device(db: Session, device: VisitorDevice, lang_code=None, *, commit=T
 
 
 def create_session(db: Session, device_id: str, qr_code_id, lang_code):
-    session = VisitSession(device_id=device_id, qr_code_id=qr_code_id, lang_code=lang_code)
+    session = VisitSession(
+        device_id=device_id, qr_code_id=qr_code_id, lang_code=lang_code
+    )
     db.add(session)
     db.flush()
     return session
@@ -90,8 +96,23 @@ def touch_session(db: Session, session: VisitSession):
     db.commit()
 
 
-def add_event(db: Session, session_id: int, event_type: str, poi_id=None, lang_code=None, *, commit=True):
-    db.add(VisitEvent(session_id=session_id, event_type=event_type, poi_id=poi_id, lang_code=lang_code))
+def add_event(
+    db: Session,
+    session_id: int,
+    event_type: str,
+    poi_id=None,
+    lang_code=None,
+    *,
+    commit=True
+):
+    db.add(
+        VisitEvent(
+            session_id=session_id,
+            event_type=event_type,
+            poi_id=poi_id,
+            lang_code=lang_code,
+        )
+    )
     if commit:
         db.commit()
 
@@ -112,7 +133,9 @@ def count_sessions(db: Session) -> int:
 
 
 def scans_by_day(db: Session, days: int = 7):
-    since = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
+    since = datetime.now().replace(
+        hour=0, minute=0, second=0, microsecond=0
+    ) - timedelta(days=days - 1)
     day = func.date(VisitEvent.created_at)
     rows = (
         db.query(day, func.count(VisitEvent.id))
@@ -130,12 +153,19 @@ def count_unique_visitors(db: Session) -> int:
 
 
 def count_qr_scans(db: Session) -> int:
-    return db.query(func.count(VisitEvent.id)).filter(VisitEvent.event_type == "qr_scan").scalar() or 0
+    return (
+        db.query(func.count(VisitEvent.id))
+        .filter(VisitEvent.event_type == "qr_scan")
+        .scalar()
+        or 0
+    )
 
 
 def visitors_by_day(db: Session, days: int = 7):
     """Mỗi ngày có bao nhiêu khách (thiết bị) khác nhau."""
-    since = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
+    since = datetime.now().replace(
+        hour=0, minute=0, second=0, microsecond=0
+    ) - timedelta(days=days - 1)
     day = func.date(VisitSession.started_at)
     rows = (
         db.query(day, func.count(func.distinct(VisitSession.device_id)))
@@ -179,5 +209,17 @@ def sessions_by_qr(db: Session):
         .join(VisitSession, VisitSession.qr_code_id == QrCode.id)
         .group_by(QrCode.id, QrCode.label)
         .order_by(cnt.desc())
+        .all()
+    )
+
+
+def scans_by_hour(db: Session):
+    hour = func.hour(VisitEvent.created_at)
+    cnt = func.count(VisitEvent.id)
+    return (
+        db.query(hour, cnt)
+        .filter(VisitEvent.event_type == "qr_scan")
+        .group_by(hour)
+        .order_by(hour)
         .all()
     )

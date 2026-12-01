@@ -1,10 +1,18 @@
 """API admin: thống kê và quản lý mã QR."""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_admin, require_admin_permission
-from app.schemas.analytics import OnlineResponse, QrCreate, QrOut, QrUpdate, StatsSummary
+from app.schemas.analytics import (
+    OnlineResponse,
+    QrCreate,
+    QrOut,
+    QrUpdate,
+    StatsSummary,
+    HourCount,
+)
 from app.services import analytics_service
 from app.stores import analytics_store
 
@@ -50,3 +58,11 @@ def update_qr(qr_id: int, data: QrUpdate, db: Session = Depends(get_db)):
 @router.delete("/qr/{qr_id}", status_code=204)
 def delete_qr(qr_id: int, db: Session = Depends(get_db)):
     analytics_service.delete_qr(db, qr_id)
+
+
+@router.get(
+    "/stats/scans-by-hour", response_model=list[HourCount], dependencies=stats_access
+)
+def stats_scans_by_hour(db: Session = Depends(get_db)):
+    """Số lượt quét QR theo từng giờ trong ngày."""
+    return analytics_service.scans_by_hour(db)
